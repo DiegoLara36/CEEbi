@@ -15,8 +15,10 @@ from apps.scraping.engine.normalizer import (
     generar_hash_identidad,
     generar_slug_curso,
     normalizar_nombre_curso,
+    parsear_descuentos_pucp,
     parsear_duracion,
     parsear_horarios,
+    parsear_precio,
     parsear_rango_fechas_pucp,
 )
 from apps.scraping.engine.notifier import notificar_incidencia_desarrolladores
@@ -38,6 +40,13 @@ class ScrapingEngineTests(TestCase):
             normalizar_nombre_curso('curso de Power BI Essentials', 'pucp'),
             'Power BI Essentials',
         )
+        self.assertEqual(parsear_precio('S/ 1900'), Decimal('1900.00'))
+        self.assertEqual(parsear_precio('S/ 1,543.75'), Decimal('1543.75'))
+        descs = parsear_descuentos_pucp(
+            'S/ 1900 ; Dscto especial por preventa exclusiva',
+            Decimal('1900.00'),
+        )
+        self.assertEqual(descs, [])
 
     def test_parseo_fechas_cruce_anio_y_horarios(self):
         ini, fin = parsear_rango_fechas_pucp(

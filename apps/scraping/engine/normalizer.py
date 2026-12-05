@@ -87,8 +87,8 @@ def parsear_precio(texto: str | None) -> Decimal | None:
     if not texto:
         return None
     limpio = limpiar_espacios(texto)
-    # Buscar monto precedido opcionalmente por S/ o numérico directo
-    m = re.search(r'(?:S/\s*|\b)(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)', limpio, re.IGNORECASE)
+    # Buscar monto precedido opcionalmente por S/ o numérico directo (soportando miles con o sin coma)
+    m = re.search(r'(?:S/\s*|\b)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)', limpio, re.IGNORECASE)
     if not m:
         return None
     num_str = m.group(1).replace(',', '')
@@ -332,24 +332,30 @@ def parsear_descuentos_pucp(
         return []
 
     patrones_categorias = [
-        ('Pronto Pago (Público general)', True, r'(pronto\s+pago|preventa|p[úu]blico\s+general|tarifa\s+general)'),
+        ('Pronto Pago (Público general)', True, r'(pronto\s+pago|preventa|p[úu]blico\s+(?:en\s+)?general|tarifa\s+general)'),
         ('Comunidad PUCP / Egresados', False, r'(comunidad\s+pucp|egresad[oa]s|graduad[oa]s|docentes\s+pucp)'),
-        ('Tarifa Estudiantil', False, r'(estudiant(?:il|es)|alumnos\s+de\s+pregrado|pregrado)'),
-        ('Tarifa Corporativa', False, r'(corporativ[oa]|3\s+a\s+m[áa]s|grupos?)'),
+        ('Tarifa Estudiantil', False, r'(estudiant(?:il|es)|alumnos\s+(?:de\s+)?pregrado|otras\s+universidades)'),
+        ('Asociado Hábil (ASOCEGRE)', False, r'(asocegre|asociado\s+h[áa]bil)'),
+        ('Convenio Institucional / Educativo', False, r'(instituciones\s+educativas|convenio\s+educativo)'),
+        ('Tarifa Corporativa / Empresas', False, r'(corporativ[oa]|empresas\s+en\s+convenio|3\s+a\s+m[áa]s|grupos?)'),
     ]
 
     encontrados: list[DescuentoDTO] = []
     publico_asignado = False
 
-    # Dividir en fragmentos por viñetas, saltos o punto y coma / punto seguido
-    fragmentos = re.split(r'(?:[•●▪\-–]|(?<=\d)\s+(?=[A-ZÁÉÍÓÚ])|;\s*|\.\s+)', texto_desc)
+    # Dividir en fragmentos por punto y coma, viñetas o saltos de línea
+    fragmentos = re.split(r'(?:[•●▪]|;\s*|\n+)', texto_desc)
     for frag in fragmentos:
         frag_l = limpiar_espacios(frag)
         if len(frag_l) < 5:
             continue
 
         m_pct = re.search(r'(\d{1,2}(?:\.\d{1,2})?)\s*%', frag_l)
-        m_soles = re.search(r'S/\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?)', frag_l, re.IGNORECASE)
+        m_soles = re.search(
+            r'S/\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)',
+            frag_l,
+            re.IGNORECASE,
+        )
 
         if not m_pct and not m_soles:
             continue
