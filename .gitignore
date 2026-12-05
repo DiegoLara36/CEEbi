@@ -1,2 +1,10 @@
-Notebooks
+.venv/
+__pycache__/
+*.py[cod]
 .env
+prmt.md
+notebooks/
+Notebooks/
+Data_temporal/
+db.sqlite3
+staticfiles/
