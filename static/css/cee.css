@@ -1,0 +1,459 @@
+:root {
+    --cee-bg: #FFFFFF;
+    --cee-guinda: #7d1e23;
+    --cee-guinda-dark: #5f1519;
+    --cee-guinda-soft: #fdf2f3;
+    --cee-black: #111111;
+    --cee-muted: #4b5563;
+    --cee-border: #e5e7eb;
+    --cee-surface: #fafafa;
+    --series-pucp: #a33ef2;
+    --series-cibertec: #68e1bb;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--cee-bg);
+    color: var(--cee-black);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+}
+
+/* Barra superior institucional CEE */
+.cee-topbar {
+    background-color: var(--cee-guinda);
+    color: #FFFFFF;
+    padding: 0.7rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 10px rgba(17, 17, 17, 0.14);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.cee-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    text-decoration: none;
+    color: #FFFFFF;
+}
+
+.cee-logo-wrap {
+    background: #FFFFFF;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cee-logo-wrap img {
+    height: 34px;
+    width: auto;
+    display: block;
+}
+
+.cee-brand-titles {
+    display: flex;
+    flex-direction: column;
+}
+
+.cee-brand-title {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.cee-brand-subtitle {
+    font-size: 0.76rem;
+    opacity: 0.88;
+}
+
+.cee-user-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.cee-btn-header {
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.cee-btn-header:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.cee-role-badge {
+    background: #111111;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+}
+
+/* Navegación por pestañas SPA de los 3 Dashboards */
+.cee-subnav {
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--cee-border);
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.cee-tabs {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+}
+
+.cee-tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--cee-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.9rem 1.1rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.cee-tab-btn:hover {
+    color: var(--cee-black);
+}
+
+.cee-tab-btn.active {
+    color: var(--cee-guinda);
+    border-bottom-color: var(--cee-guinda);
+}
+
+.cee-legend-pills {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.4rem 0;
+}
+
+.cee-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin-right: 0.35rem;
+    vertical-align: middle;
+}
+
+.cee-dot-pucp { background-color: var(--series-pucp); }
+.cee-dot-cibertec { background-color: var(--series-cibertec); }
+
+/* Contenedor principal */
+.cee-main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem 2.5rem;
+}
+
+.dashboard-panel {
+    display: none;
+}
+
+.dashboard-panel.active {
+    display: block;
+}
+
+/* Barra de filtros */
+.filter-bar {
+    background: var(--cee-surface);
+    border: 1px solid var(--cee-border);
+    border-left: 4px solid var(--cee-guinda);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 1.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    min-width: 180px;
+    flex: 1;
+}
+
+.filter-group label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--cee-black);
+}
+
+.filter-group select,
+.filter-group input {
+    padding: 0.5rem 0.7rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: var(--cee-black);
+    font-size: 0.88rem;
+}
+
+.filter-group select:focus,
+.filter-group input:focus {
+    outline: 2px solid rgba(125, 30, 35, 0.25);
+    border-color: var(--cee-guinda);
+}
+
+.cee-btn-primary {
+    background-color: var(--cee-guinda);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 0.55rem 1rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.cee-btn-primary:hover {
+    background-color: var(--cee-guinda-dark);
+}
+
+.cee-btn-outline {
+    background-color: #FFFFFF;
+    color: var(--cee-guinda);
+    border: 1px solid var(--cee-guinda);
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.cee-btn-outline:hover {
+    background-color: var(--cee-guinda-soft);
+}
+
+/* Tarjetas KPI */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.95rem;
+    margin-bottom: 1.25rem;
+}
+
+.kpi-card {
+    background: #FFFFFF;
+    border: 1px solid var(--cee-border);
+    border-top: 3px solid var(--cee-guinda);
+    border-radius: 8px;
+    padding: 0.95rem 1.1rem;
+    box-shadow: 0 1px 4px rgba(17, 17, 17, 0.04);
+}
+
+.kpi-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--cee-muted);
+    letter-spacing: 0.03em;
+}
+
+.kpi-value {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--cee-black);
+    margin: 0.25rem 0;
+}
+
+.kpi-sub {
+    font-size: 0.79rem;
+    color: var(--cee-muted);
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+/* Grillas de gráficos y tablas */
+.charts-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem;
+    margin-bottom: 1.15rem;
+}
+
+@media (max-width: 980px) {
+    .charts-grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.chart-card {
+    background: #FFFFFF;
+    border: 1px solid var(--cee-border);
+    border-radius: 8px;
+    padding: 1rem 1.15rem;
+    box-shadow: 0 1px 4px rgba(17, 17, 17, 0.04);
+    margin-bottom: 1.15rem;
+}
+
+.charts-grid-2 .chart-card {
+    margin-bottom: 0;
+}
+
+.chart-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid #f3f4f6;
+    padding-bottom: 0.5rem;
+}
+
+.chart-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--cee-black);
+    margin: 0;
+}
+
+.chart-hint {
+    font-size: 0.78rem;
+    color: var(--cee-muted);
+}
+
+.echart-box {
+    width: 100%;
+    height: 360px;
+}
+
+.echart-box-tall {
+    width: 100%;
+    height: 430px;
+}
+
+/* Indicador de carga institucional (#7d1e23) */
+.cee-loader {
+    display: none;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--cee-guinda);
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.cee-loader.visible {
+    display: inline-flex;
+}
+
+.cee-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2.5px solid rgba(125, 30, 35, 0.22);
+    border-top-color: var(--cee-guinda);
+    border-radius: 50%;
+    animation: cee-spin 0.75s linear infinite;
+}
+
+@keyframes cee-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Tablas institucionales */
+.table-wrap {
+    overflow-x: auto;
+}
+
+.cee-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.cee-table th {
+    background: #f9fafb;
+    color: var(--cee-black);
+    font-weight: 700;
+    text-align: left;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 2px solid var(--cee-guinda);
+    white-space: nowrap;
+}
+
+.cee-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--cee-border);
+    vertical-align: top;
+}
+
+.cee-table tr:hover td {
+    background: #fcfcfd;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+}
+
+.badge-pucp { background: rgba(163, 62, 242, 0.14); color: #6b21a8; }
+.badge-cibertec { background: rgba(104, 225, 187, 0.25); color: #065f46; }
+.badge-guinda { background: var(--cee-guinda-soft); color: var(--cee-guinda); }
+.badge-ok { background: #dcfce7; color: #166534; }
+.badge-warn { background: #fef9c3; color: #854d0e; }
+.badge-neutral { background: #f3f4f6; color: #374151; }
+
+.delta-pos { color: #b91c1c; font-weight: 700; }
+.delta-neg { color: #047857; font-weight: 700; }
+
+.alert-msg {
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    font-size: 0.88rem;
+    border-left: 4px solid var(--cee-guinda);
+    background: var(--cee-guinda-soft);
+    color: var(--cee-black);
+}

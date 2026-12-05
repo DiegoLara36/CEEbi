@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CEE — Inteligencia Competitiva de Educación Continua{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/cee.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="cee-topbar">
+        <a href="{% url 'analytics:home' %}" class="cee-brand">
+            <span class="cee-logo-wrap">
+                <img src="{% static 'img/CEE_logo.png' %}" alt="Logo CEE">
+            </span>
+            <span class="cee-brand-titles">
+                <span class="cee-brand-title">Centro de Especialización Ejecutiva (CEE)</span>
+                <span class="cee-brand-subtitle">Observatorio de Inteligencia Competitiva — Educación Continua</span>
+            </span>
+        </a>
+
+        <nav class="cee-user-nav">
+            {% if user.is_authenticated %}
+                <span class="cee-role-badge">{{ user.get_rol_display }}</span>
+                <span style="font-size:0.84rem;">{{ user.username }}</span>
+                <a href="{% url 'users:operaciones' %}" class="cee-btn-header">Panel Operativo</a>
+                {% if user.is_staff %}
+                    <a href="/admin/" class="cee-btn-header">Admin</a>
+                {% endif %}
+                <form method="post" action="{% url 'users:logout' %}" style="margin:0;display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="cee-btn-header">Cerrar sesión</button>
+                </form>
+            {% else %}
+                <a href="{% url 'users:login' %}" class="cee-btn-header">Iniciar sesión</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% block subnav %}{% endblock %}
+
+    <main class="cee-main">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert-msg">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

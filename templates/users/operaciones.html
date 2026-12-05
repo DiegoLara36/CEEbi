@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Panel Operativo de Scraping — CEE{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.1rem;">
+    <div>
+        <h1 style="margin:0;font-size:1.35rem;color:#111111;">Panel de Supervisión y Operaciones de Scraping</h1>
+        <p style="margin:0.2rem 0 0;font-size:0.86rem;color:#4b5563;">
+            Rol actual: <strong>{{ user.get_rol_display }}</strong>
+            {% if user.recibe_alertas_tecnicas %}
+                · <span class="badge badge-guinda">Recibe alertas técnicas por correo ({{ user.email }})</span>
+            {% endif %}
+        </p>
+    </div>
+    <a href="{% url 'analytics:home' %}" class="cee-btn-outline">← Ir a los Dashboards</a>
+</div>
+
+<div class="charts-grid-2">
+    <!-- Configuración de fuentes activas -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h2 class="chart-title">1. Fuentes Institucionales Monitoreadas</h2>
+            <span class="chart-hint">Control de extracción activa</span>
+        </div>
+        <div class="table-wrap">
+            <table class="cee-table">
+                <thead>
+                    <tr>
+                        <th>Institución</th>
+                        <th>URL Base</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inst in instituciones %}
+                    <tr>
+                        <td><strong>{{ inst.nombre }}</strong></td>
+                        <td><a href="{{ inst.url_base }}" target="_blank" rel="noopener" style="color:#7d1e23;font-size:0.8rem;">Catálogo web ↗</a></td>
+                        <td>
+                            {% if inst.activa %}
+                                <span class="badge badge-ok">ACTIVA</span>
+                            {% else %}
+                                <span class="badge badge-neutral">INACTIVA</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.es_operador %}
+                            <form method="post" action="{% url 'users:toggle_institucion' inst.id %}" style="margin:0;">
+                                {% csrf_token %}
+                                <button type="submit" class="cee-btn-outline" style="padding:0.28rem 0.65rem;font-size:0.78rem;">
+                                    {% if inst.activa %}Desactivar{% else %}Activar{% endif %}
+                                </button>
+                            </form>
+                            {% else %}
+                                <span style="font-size:0.78rem;color:#6b7280;">Solo lectura</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Lanzador manual de corridas -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h2 class="chart-title">2. Lanzar Ejecución Manual de Scraping</h2>
+            {% if hay_en_proceso %}
+                <span class="cee-loader visible"><span class="cee-spinner"></span> Corrida en ejecución...</span>
+            {% endif %}
+        </div>
+        {% if user.es_operador %}
+        <form method="post" action="{% url 'users:ejecutar_scraping' %}">
+            {% csrf_token %}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-bottom:1rem;">
+                <div class="filter-group" style="min-width:0;">
+                    <label for="sel-source">Alcance de extracción</label>
+                    <select id="sel-source" name="source">
+                        <option value="all">Todas las fuentes activas</option>
+                        <option value="pucp">Solo PUCP (httpx + BS4)</option>
+                        <option value="cibertec">Solo Cibertec (Playwright Chromium)</option>
+                    </select>
+                </div>
+                <div class="filter-group" style="min-width:0;">
+                    <label for="sel-limit">Modo / Límite</label>
+                    <select id="sel-limit" name="limit">
+                        <option value="">Corrida completa (Producción)</option>
+                        <option value="3">Prueba rápida (3 cursos — sin alertas)</option>
+                        <option value="8">Muestra controlada (8 cursos — sin alertas)</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="cee-btn-primary" {% if hay_en_proceso %}disabled style="opacity:0.6;cursor:not-allowed;"{% endif %}>
+                Ejecutar extracción ahora
+            </button>
+        </form>
+        {% else %}
+            <p style="font-size:0.86rem;color:#4b5563;">
+                Las ejecuciones manuales están reservadas para el rol <strong>Operador</strong>. Como Desarrollador recibes notificaciones automáticas ante incidencias de producción.
+            </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Historial de corridas -->
+<div class="chart-card">
+    <div class="chart-header">
+        <h2 class="chart-title">3. Historial de Corridas (EjecucionScraping)</h2>
+        <span class="chart-hint">Últimas 20 ejecuciones registradas</span>
+    </div>
+    <div class="table-wrap">
+        <table class="cee-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Alcance</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                    <th>Ejecutado por</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Observaciones</th>
+                    <th>Incidencias</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ej in ejecuciones %}
+                <tr>
+                    <td><strong>#{{ ej.id }}</strong></td>
+                    <td>{{ ej.get_alcance_display }}</td>
+                    <td>{{ ej.get_tipo_ejecucion_display }}</td>
+                    <td>
+                        {% if ej.estado == 'COMPLETADO' %}
+                            <span class="badge badge-ok">COMPLETADO</span>
+                        {% elif ej.estado == 'PARCIAL' %}
+                            <span class="badge badge-warn">PARCIAL</span>
+                        {% elif ej.estado == 'EN_PROCESO' %}
+                            <span class="badge badge-guinda">EN PROCESO</span>
+                        {% else %}
+                            <span class="badge" style="background:#fee2e2;color:#991b1b;">FALLIDO</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ ej.usuario.username|default:"CLI / Sistema" }}</td>
+                    <td>{{ ej.fecha_inicio|date:"d/m/Y H:i:s" }}</td>
+                    <td>{{ ej.fecha_fin|date:"d/m/Y H:i:s"|default:"—" }}</td>
+                    <td>{{ ej.observaciones.count }}</td>
+                    <td>{{ ej.incidencias.count }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9">Sin ejecuciones registradas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Incidencias técnicas -->
+<div class="chart-card">
+    <div class="chart-header">
+        <h2 class="chart-title">4. Registro de Incidencias Técnicas (IncidenciaScraping)</h2>
+        <span class="chart-hint">Monitoreo de selectores y errores HTTP</span>
+    </div>
+    <div class="table-wrap">
+        <table class="cee-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Institución</th>
+                    <th>Corrida</th>
+                    <th>URL Afectada</th>
+                    <th>Mensaje de Error</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inc in incidencias %}
+                <tr>
+                    <td>#{{ inc.id }}</td>
+                    <td>{{ inc.institucion.nombre }}</td>
+                    <td>#{{ inc.ejecucion_id }} ({{ inc.ejecucion.tipo_ejecucion }})</td>
+                    <td>
+                        {% if inc.url_afectada %}
+                            <a href="{{ inc.url_afectada }}" target="_blank" rel="noopener" style="color:#7d1e23;word-break:break-all;">{{ inc.url_afectada|truncatechars:48 }}</a>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{{ inc.mensaje_error|truncatechars:110 }}</td>
+                    <td>
+                        {% if inc.resuelto %}
+                            <span class="badge badge-ok">Resuelto</span>
+                        {% else %}
+                            <span class="badge badge-warn">Pendiente</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="post" action="{% url 'users:resolver_incidencia' inc.id %}" style="margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="cee-btn-outline" style="padding:0.25rem 0.6rem;font-size:0.76rem;">
+                                {% if inc.resuelto %}Reabrir{% else %}Marcar resuelto{% endif %}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No existen incidencias registradas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if hay_en_proceso %}
+<script>
+    setInterval(async () => {
+        try {
+            const r = await fetch("{% url 'users:estado_ejecuciones' %}");
+            const data = await r.json();
+            if (!data.en_proceso) {
+                window.location.reload();
+            }
+        } catch (e) {}
+    }, 4000);
+</script>
+{% endif %}
+{% endblock %}

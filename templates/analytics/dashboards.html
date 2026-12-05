@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block subnav %}
+<div class="cee-subnav">
+    <div class="cee-tabs" role="tablist">
+        <button type="button" class="cee-tab-btn active" data-tab="panel-mercado">
+            1. Panorama del Mercado
+        </button>
+        <button type="button" class="cee-tab-btn" data-tab="panel-ficha">
+            2. Ficha de Curso
+        </button>
+        <button type="button" class="cee-tab-btn" data-tab="panel-benchmarking">
+            3. Benchmarking 1 vs. 1
+        </button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
+        <div id="global-loader" class="cee-loader">
+            <span class="cee-spinner"></span>
+            <span>Actualizando datos...</span>
+        </div>
+        <div class="cee-legend-pills">
+            <span><i class="cee-dot cee-dot-pucp"></i>PUCP (#a33ef2)</span>
+            <span><i class="cee-dot cee-dot-cibertec"></i>Cibertec (#68e1bb)</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- ===================================================================== -->
+<!-- DASHBOARD 1: PANORAMA DEL MERCADO (vw_bi_mercado_cursos)              -->
+<!-- ===================================================================== -->
+<section id="panel-mercado" class="dashboard-panel active">
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label for="f-merc-inst">Institución</label>
+            <select id="f-merc-inst">
+                <option value="">Todas (PUCP y Cibertec)</option>
+                <option value="pucp">PUCP</option>
+                <option value="cibertec">Cibertec</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="f-merc-cat">Categoría Temática</label>
+            <select id="f-merc-cat">
+                <option value="all">Todas las categorías</option>
+                {% for cat in categorias %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="f-merc-mod">Modalidad</label>
+            <select id="f-merc-mod">
+                <option value="all">Todas las modalidades</option>
+                {% for mod in modalidades %}
+                    <option value="{{ mod }}">{{ mod }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="f-merc-precio">Criterio de Monto</label>
+            <select id="f-merc-precio">
+                <option value="efectivo">Precio Público Efectivo (con dscto. público)</option>
+                <option value="regular">Precio Regular de Lista</option>
+            </select>
+        </div>
+        <div>
+            <button type="button" id="btn-reset-mercado" class="cee-btn-outline">Restablecer</button>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Cursos Vigentes</div>
+            <div class="kpi-value" id="kpi-m-total">—</div>
+            <div class="kpi-sub">
+                <span><i class="cee-dot cee-dot-pucp"></i>PUCP: <strong id="kpi-m-pucp">0</strong></span>
+                <span><i class="cee-dot cee-dot-cibertec"></i>Cibertec: <strong id="kpi-m-cib">0</strong></span>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label" id="lbl-m-precio">Precio Promedio (Efectivo)</div>
+            <div class="kpi-value" id="kpi-m-precio">—</div>
+            <div class="kpi-sub">
+                <span>PUCP: <strong id="kpi-m-precio-pucp">—</strong></span>
+                <span>Cib: <strong id="kpi-m-precio-cib">—</strong></span>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Costo por Hora Promedio</div>
+            <div class="kpi-value" id="kpi-m-costoh">—</div>
+            <div class="kpi-sub">
+                <span>PUCP: <strong id="kpi-m-costoh-pucp">—</strong></span>
+                <span>Cib: <strong id="kpi-m-costoh-cib">—</strong></span>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">% Oferta con Descuento</div>
+            <div class="kpi-value" id="kpi-m-pctdesc">—</div>
+            <div class="kpi-sub">Cursos con beneficio comercial activo</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Cohortes Próximas (≤ 30 días)</div>
+            <div class="kpi-value" id="kpi-m-prox30">—</div>
+            <div class="kpi-sub">Ediciones con apertura inmediata</div>
+        </div>
+    </div>
+
+    <div class="charts-grid-2">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h2 class="chart-title">Oferta de Cursos por Categoría e Institución</h2>
+                <span class="chart-hint">Clic en leyenda para filtrar serie</span>
+            </div>
+            <div id="chart-merc-categorias" class="echart-box"></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-header">
+                <h2 class="chart-title">Distribución por Modalidad de Dictado</h2>
+                <span class="chart-hint">Cohortes vigentes agrupadas por curso</span>
+            </div>
+            <div id="chart-merc-modalidades" class="echart-box"></div>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <div class="chart-header">
+            <h2 class="chart-title">Mapa Competitivo: Duración (Horas) vs. Inversión (S/) y Costo/Hora</h2>
+            <span class="chart-hint">Tamaño de burbuja = Costo/Hora · Clic en burbuja para abrir Ficha de Curso</span>
+        </div>
+        <div id="chart-merc-scatter" class="echart-box-tall"></div>
+    </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- DASHBOARD 2: FICHA DE CURSO (vw_bi_detalle_curso + vw_bi_historial)   -->
+<!-- ===================================================================== -->
+<section id="panel-ficha" class="dashboard-panel">
+    <div class="filter-bar">
+        <div class="filter-group" style="max-width:220px;">
+            <label for="f-ficha-inst">Filtrar Institución</label>
+            <select id="f-ficha-inst">
+                <option value="all">Todas</option>
+                <option value="pucp">PUCP</option>
+                <option value="cibertec">Cibertec</option>
+            </select>
+        </div>
+        <div class="filter-group" style="flex:2;min-width:280px;">
+            <label for="f-ficha-curso">Seleccionar Curso</label>
+            <select id="f-ficha-curso">
+                {% for c in catalogo_cursos %}
+                    <option value="{{ c.curso_id }}" data-inst="{{ c.institucion_slug }}" {% if c.curso_id == curso_inicial_ficha %}selected{% endif %}>
+                        [{{ c.institucion_nombre }}] {{ c.curso_nombre }} — ({{ c.categoria_nombre }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+            <a id="btn-ficha-brochure" href="#" target="_blank" rel="noopener" class="cee-btn-primary" style="display:none;">
+                Ver Brochure PDF ↗
+            </a>
+            <a id="btn-ficha-web" href="#" target="_blank" rel="noopener" class="cee-btn-outline" style="display:none;">
+                Página Oficial ↗
+            </a>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Precio Promedio Vigente</div>
+            <div class="kpi-value" id="kpi-f-precio">—</div>
+            <div class="kpi-sub">Lista regular: <strong id="kpi-f-precioreg">—</strong></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Duración Académica</div>
+            <div class="kpi-value" id="kpi-f-duracion">—</div>
+            <div class="kpi-sub">Extensión: <strong id="kpi-f-semanas">—</strong></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Costo por Hora Vigente</div>
+            <div class="kpi-value" id="kpi-f-costoh">—</div>
+            <div class="kpi-sub" id="kpi-f-instcat">—</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Estado y Cohortes Activas</div>
+            <div class="kpi-value" id="kpi-f-cohortes">—</div>
+            <div class="kpi-sub">Estado: <strong id="kpi-f-estado">—</strong></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Próxima Apertura</div>
+            <div class="kpi-value" id="kpi-f-apertura" style="font-size:1.25rem;">—</div>
+            <div class="kpi-sub" id="kpi-f-brochure-txt">—</div>
+        </div>
+    </div>
+
+    <div class="charts-grid-2">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h2 class="chart-title">Evolución Histórica Escalonada del Costo/Hora (S/)</h2>
+                <span class="chart-hint">ObservacionCohorte con dataZoom</span>
+            </div>
+            <div id="chart-ficha-historial" class="echart-box"></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-header">
+                <h2 class="chart-title">Cronograma / Gantt de Cohortes (Inicio a Fin)</h2>
+                <span class="chart-hint">Ventana temporal de ediciones</span>
+            </div>
+            <div id="chart-ficha-gantt" class="echart-box"></div>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <div class="chart-header">
+            <h2 class="chart-title">Detalle de Cohortes y Ediciones Registradas</h2>
+            <span class="chart-hint">Fuente: vw_bi_detalle_curso</span>
+        </div>
+        <div class="table-wrap">
+            <table class="cee-table" id="tbl-ficha-cohortes">
+                <thead>
+                    <tr>
+                        <th>Modalidad</th>
+                        <th>Inicio</th>
+                        <th>Fin</th>
+                        <th>Horas / Semanas</th>
+                        <th>Horario</th>
+                        <th>Precio Regular</th>
+                        <th>Precio Público</th>
+                        <th>Costo / Hora</th>
+                        <th>Certificación</th>
+                        <th>Estado</th>
+                        <th>Enlaces</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="charts-grid-2">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h2 class="chart-title">Todos los Descuentos Especiales y Convenios</h2>
+                <span class="chart-hint">Tabla Descuento (Público general, Comunidad, Estudiantil, Corporativo)</span>
+            </div>
+            <div class="table-wrap">
+                <table class="cee-table" id="tbl-ficha-descuentos">
+                    <thead>
+                        <tr>
+                            <th>Inicio Cohorte</th>
+                            <th>Beneficio / Tarifa</th>
+                            <th>% Dscto.</th>
+                            <th>Precio Final</th>
+                            <th>Público General</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <h2 class="chart-title">Estructura Curricular / Módulos (Contenido)</h2>
+                <span class="chart-hint">Sílabo extraído</span>
+            </div>
+            <div class="table-wrap">
+                <table class="cee-table" id="tbl-ficha-contenidos">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Módulo</th>
+                            <th>Detalle / Temario</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- DASHBOARD 3: BENCHMARKING 1 VS. 1 (vw_bi_benchmarking)                -->
+<!-- ===================================================================== -->
+<section id="panel-benchmarking" class="dashboard-panel">
+    <div class="filter-bar">
+        <div class="filter-group" style="flex:2;min-width:260px;">
+            <label for="f-bench-a">Curso A (Referencia)</label>
+            <select id="f-bench-a">
+                {% for c in catalogo_cursos %}
+                    <option value="{{ c.curso_id }}" {% if c.curso_id == curso_a_default %}selected{% endif %}>
+                        [{{ c.institucion_nombre }}] {{ c.curso_nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group" style="flex:2;min-width:260px;">
+            <label for="f-bench-b">Curso B (Comparado)</label>
+            <select id="f-bench-b">
+                {% for c in catalogo_cursos %}
+                    <option value="{{ c.curso_id }}" {% if c.curso_id == curso_b_default %}selected{% endif %}>
+                        [{{ c.institucion_nombre }}] {{ c.curso_nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group" style="max-width:230px;">
+            <label for="f-bench-precio">Base de Comparación</label>
+            <select id="f-bench-precio">
+                <option value="efectivo">Precio Público Efectivo</option>
+                <option value="regular">Precio Regular</option>
+            </select>
+        </div>
+        <div>
+            <button type="button" id="btn-bench-swap" class="cee-btn-outline">Intercambiar A ⇄ B</button>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Costo por Hora (A vs. B)</div>
+            <div class="kpi-value" id="kpi-b-costoh">—</div>
+            <div class="kpi-sub">Brecha Δ%: <span id="kpi-b-delta-costoh">—</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Precio Vigente (A vs. B)</div>
+            <div class="kpi-value" id="kpi-b-precio">—</div>
+            <div class="kpi-sub">Brecha Δ%: <span id="kpi-b-delta-precio">—</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Duración Total Horas (A vs. B)</div>
+            <div class="kpi-value" id="kpi-b-horas">—</div>
+            <div class="kpi-sub">Brecha Δ%: <span id="kpi-b-delta-horas">—</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Intensidad Horaria (Horas/Sem)</div>
+            <div class="kpi-value" id="kpi-b-intensidad">—</div>
+            <div class="kpi-sub">Brecha Δ%: <span id="kpi-b-delta-int">—</span></div>
+        </div>
+    </div>
+
+    <div class="charts-grid-2">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h2 class="chart-title">Comparativo Directo de Indicadores Clave</h2>
+                <span class="chart-hint">Curso A vs. Curso B</span>
+            </div>
+            <div id="chart-bench-barras" class="echart-box"></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-header">
+                <h2 class="chart-title">Historial Comparado de Precios Promedio por Captura</h2>
+                <span class="chart-hint">Evolución temporal con dataZoom</span>
+            </div>
+            <div id="chart-bench-historial" class="echart-box"></div>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <div class="chart-header">
+            <h2 class="chart-title">Matriz Comparativa de Beneficios, Certificación y Descuentos</h2>
+            <span class="chart-hint">Fuente: vw_bi_benchmarking</span>
+        </div>
+        <div class="table-wrap">
+            <table class="cee-table" id="tbl-bench-matriz">
+                <thead>
+                    <tr>
+                        <th style="width:24%;">Atributo Competitivo</th>
+                        <th id="th-bench-a" style="width:38%;">Curso A</th>
+                        <th id="th-bench-b" style="width:38%;">Curso B</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="{% static 'js/dashboards.js' %}"></script>
+{% endblock %}

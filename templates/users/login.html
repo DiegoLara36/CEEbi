@@ -1,35 +1,40 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Iniciar sesión — CEE</title>
-    <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background: #FFFFFF; color: #111111; margin: 0; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
-        .card { width: 100%; max-width: 380px; border: 1px solid #e5e7eb; border-top: 4px solid #7d1e23; border-radius: 8px; padding: 2rem; box-shadow: 0 4px 16px rgba(17,17,17,0.06); }
-        h1 { font-size: 1.25rem; margin: 0 0 1rem; color: #7d1e23; }
-        label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.25rem; }
-        input { width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; margin-bottom: 1rem; }
-        button { width: 100%; background: #7d1e23; color: #FFFFFF; border: none; padding: 0.7rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
-        .err { background: #fef2f2; color: #991b1b; padding: 0.6rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1rem; }
-        .back { display: block; text-align: center; margin-top: 1rem; font-size: 0.85rem; color: #7d1e23; text-decoration: none; }
-    </style>
-</head>
-<body>
-    <div class="card">
-        <h1>Acceso Equipo Interno CEE</h1>
+{% extends "base.html" %}
+{% block title %}Iniciar sesión — CEE{% endblock %}
+
+{% block content %}
+<div style="max-width:410px;margin:2.5rem auto;">
+    <div class="chart-card" style="border-top:4px solid #7d1e23;padding:1.8rem;">
+        <h1 style="margin:0 0 0.4rem;font-size:1.25rem;color:#7d1e23;">Acceso Equipo Interno CEE</h1>
+        <p style="margin:0 0 1.25rem;font-size:0.84rem;color:#4b5563;">
+            Los dashboards son de acceso público. Ingresa solo si eres <strong>Operador</strong> o <strong>Desarrollador</strong>.
+        </p>
+
         {% if form.errors %}
-            <div class="err">Usuario o contraseña inválidos.</div>
+            <div class="alert-msg" style="background:#fef2f2;color:#991b1b;">
+                Credenciales inválidas. Verifica tu usuario y contraseña.
+            </div>
         {% endif %}
+
         <form method="post">
             {% csrf_token %}
-            <label for="id_username">Usuario</label>
-            {{ form.username }}
-            <label for="id_password">Contraseña</label>
-            {{ form.password }}
-            <button type="submit">Ingresar</button>
+            <div class="filter-group" style="margin-bottom:0.9rem;">
+                <label for="id_username">Usuario</label>
+                {{ form.username }}
+            </div>
+            <div class="filter-group" style="margin-bottom:1.2rem;">
+                <label for="id_password">Contraseña</label>
+                {{ form.password }}
+            </div>
+            <button type="submit" class="cee-btn-primary" style="width:100%;justify-content:center;padding:0.68rem;">
+                Iniciar sesión
+            </button>
         </form>
-        <a class="back" href="/">← Volver a los dashboards públicos</a>
+
+        <div style="margin-top:1.1rem;text-align:center;">
+            <a href="{% url 'analytics:home' %}" style="color:#7d1e23;font-size:0.84rem;text-decoration:none;font-weight:600;">
+                ← Volver a los dashboards públicos
+            </a>
+        </div>
     </div>
-</body>
-</html>
+</div>
+{% endblock %}

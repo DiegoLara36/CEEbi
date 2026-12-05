@@ -1,6 +1,8 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
+from . import views
+
 app_name = 'users'
 
 urlpatterns = [
@@ -17,4 +19,17 @@ urlpatterns = [
         auth_views.LogoutView.as_view(),
         name='logout',
     ),
+    path('operaciones/', views.panel_operaciones, name='operaciones'),
+    path(
+        'operaciones/institucion/<int:institucion_id>/toggle/',
+        views.alternar_institucion,
+        name='toggle_institucion',
+    ),
+    path('operaciones/ejecutar/', views.ejecutar_scraping_manual, name='ejecutar_scraping'),
+    path(
+        'operaciones/incidencia/<int:incidencia_id>/resolver/',
+        views.resolver_incidencia,
+        name='resolver_incidencia',
+    ),
+    path('operaciones/estado/', views.api_estado_ejecuciones, name='estado_ejecuciones'),
 ]
