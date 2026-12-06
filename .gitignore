@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 .env
 prmt.md
+lst.md
 notebooks/
 Notebooks/
 Data_temporal/
