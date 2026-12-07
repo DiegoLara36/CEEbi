@@ -24,14 +24,19 @@ from apps.catalog.models import (
     Modalidad,
 )
 from apps.scraping.engine.contracts import CursoExtraidoDTO, IncidenciaDTO
-from apps.scraping.engine.notifier import notificar_incidencia_desarrolladores
+from apps.scraping.engine.notifier import (
+    notificar_incidencia_desarrolladores,
+    notificar_resumen_extraccion,
+)
 from apps.scraping.institutions.cibertec.scraper import CibertecScraper
 from apps.scraping.institutions.pucp.scraper import PucpScraper
+from apps.scraping.institutions.upc.scraper import UpcScraper
 from apps.scraping.models import EjecucionScraping, IncidenciaScraping, ObservacionCohorte
 
 SCRAPER_REGISTRY = {
     'pucp': PucpScraper,
     'cibertec': CibertecScraper,
+    'upc': UpcScraper,
 }
 
 
@@ -43,6 +48,7 @@ class ResultadoScraping:
     incidencias_registradas: int
     estado_final: str
     dry_run: bool = False
+    notificaciones_enviadas: int = 0
 
 
 def obtener_o_crear_categoria(nombre: str, padre_nombre: str | None = None) -> Categoria:
@@ -229,13 +235,16 @@ def ejecutar_pipeline_scraping(
 
     if source_norm == 'all':
         alcance = EjecucionScraping.Alcance.TODAS
-        fuentes = ['pucp', 'cibertec']
+        fuentes = ['pucp', 'cibertec', 'upc']
     elif source_norm == 'pucp':
         alcance = EjecucionScraping.Alcance.PUCP
         fuentes = ['pucp']
     elif source_norm == 'cibertec':
         alcance = EjecucionScraping.Alcance.CIBERTEC
         fuentes = ['cibertec']
+    elif source_norm == 'upc':
+        alcance = EjecucionScraping.Alcance.UPC
+        fuentes = ['upc']
     else:
         raise ValueError(f"Fuente no soportada: {source}")
 
@@ -262,6 +271,7 @@ def ejecutar_pipeline_scraping(
     total_cursos = 0
     total_cohortes = 0
     total_incidencias = 0
+    fuentes_resumen: list[dict] = []
 
     for slug_fuente in fuentes:
         scraper_cls = SCRAPER_REGISTRY[slug_fuente]
@@ -279,20 +289,47 @@ def ejecutar_pipeline_scraping(
             )
 
         log(f"=== Iniciando extracción de {scraper.nombre} (limit={limit}, dry_run={dry_run}) ===")
-        cursos_dto, incidencias_dto = scraper.extraer(limit=limit)
+        try:
+            cursos_dto, incidencias_dto = scraper.extraer(limit=limit)
+        except Exception as exc:
+            cursos_dto = []
+            incidencias_dto = [
+                IncidenciaDTO(
+                    institucion_slug=scraper.slug,
+                    url_afectada=scraper.url_base,
+                    mensaje_error=f"Fallo crítico en scraper {scraper.nombre}: {exc}",
+                    traceback=traceback.format_exc(),
+                )
+            ]
 
         if dry_run:
+            n_coh_dry = sum(len(c.cohortes) for c in cursos_dto)
             total_cursos += len(cursos_dto)
-            total_cohortes += sum(len(c.cohortes) for c in cursos_dto)
+            total_cohortes += n_coh_dry
             total_incidencias += len(incidencias_dto)
+            fuentes_resumen.append(
+                {
+                    'slug': scraper.slug,
+                    'nombre': scraper.nombre,
+                    'cursos': len(cursos_dto),
+                    'cohortes': n_coh_dry,
+                    'incidencias': len(incidencias_dto),
+                }
+            )
             for c_dto in cursos_dto:
+                brochures_ok = sum(1 for coh in c_dto.cohortes if coh.url_brochure)
                 log(
                     f"  [DRY-RUN OK] [{c_dto.institucion_slug.upper()}] {c_dto.nombre_limpio} "
-                    f"| cohortes={len(c_dto.cohortes)} | módulos={len(c_dto.contenidos)}"
+                    f"| cohortes={len(c_dto.cohortes)} | módulos={len(c_dto.contenidos)} "
+                    f"| brochures={brochures_ok}"
                 )
             for inc_dto in incidencias_dto:
                 log(f"  [DRY-RUN INCIDENCIA] {inc_dto.url_afectada} -> {inc_dto.mensaje_error}")
             continue
+
+        cursos_fuente = 0
+        cohortes_fuente = 0
+        incidencias_fuente = 0
 
         for inc_dto in incidencias_dto:
             inc = IncidenciaScraping.objects.create(
@@ -304,12 +341,15 @@ def ejecutar_pipeline_scraping(
             )
             notificar_incidencia_desarrolladores(inc)
             total_incidencias += 1
+            incidencias_fuente += 1
 
         for c_dto in cursos_dto:
             try:
                 n_coh = persistir_curso_dto(c_dto, ejecucion=ejecucion, institucion=institucion_obj)
                 total_cursos += 1
                 total_cohortes += n_coh
+                cursos_fuente += 1
+                cohortes_fuente += n_coh
             except Exception as exc:
                 inc = IncidenciaScraping.objects.create(
                     ejecucion=ejecucion,
@@ -320,6 +360,17 @@ def ejecutar_pipeline_scraping(
                 )
                 notificar_incidencia_desarrolladores(inc)
                 total_incidencias += 1
+                incidencias_fuente += 1
+
+        fuentes_resumen.append(
+            {
+                'slug': scraper.slug,
+                'nombre': scraper.nombre,
+                'cursos': cursos_fuente,
+                'cohortes': cohortes_fuente,
+                'incidencias': incidencias_fuente,
+            }
+        )
 
     if total_cursos > 0 and total_incidencias == 0:
         estado_final = EjecucionScraping.EstadoEjecucion.COMPLETADO
@@ -328,10 +379,23 @@ def ejecutar_pipeline_scraping(
     else:
         estado_final = EjecucionScraping.EstadoEjecucion.FALLIDO
 
+    notificaciones_enviadas = 0
     if ejecucion is not None:
         ejecucion.estado = estado_final
         ejecucion.fecha_fin = timezone.now()
         ejecucion.save(update_fields=['estado', 'fecha_fin'])
+
+        notificaciones_enviadas = notificar_resumen_extraccion(
+            ejecucion=ejecucion,
+            fuentes_resumen=fuentes_resumen,
+            total_cursos=total_cursos,
+            total_cohortes=total_cohortes,
+            total_incidencias=total_incidencias,
+        )
+        if notificaciones_enviadas > 0:
+            log(f"[Correo] Notificación de extracción enviada a {notificaciones_enviadas} destinatario(s) activo(s).")
+        else:
+            log("[Correo] Sin destinatarios activos o notificación no enviada.")
 
     return ResultadoScraping(
         ejecucion_id=ejecucion.pk if ejecucion else None,
@@ -340,4 +404,5 @@ def ejecutar_pipeline_scraping(
         incidencias_registradas=total_incidencias,
         estado_final=estado_final,
         dry_run=dry_run,
+        notificaciones_enviadas=notificaciones_enviadas,
     )

@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}CEE — Inteligencia Competitiva de Educación Continua{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/favicon.png' %}">
+    <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}">
     <link rel="stylesheet" href="{% static 'css/cee.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
@@ -24,9 +28,12 @@
             {% if user.is_authenticated %}
                 <span class="cee-role-badge">{{ user.get_rol_display }}</span>
                 <span style="font-size:0.84rem;">{{ user.username }}</span>
+                {% if user.es_administrador %}
+                    <a href="{% url 'users:administracion' %}" class="cee-btn-header">Panel Administrativo</a>
+                {% endif %}
                 <a href="{% url 'users:operaciones' %}" class="cee-btn-header">Panel Operativo</a>
                 {% if user.is_staff %}
-                    <a href="/admin/" class="cee-btn-header">Admin</a>
+                    <a href="/admin/" class="cee-btn-header">Django Admin</a>
                 {% endif %}
                 <form method="post" action="{% url 'users:logout' %}" style="margin:0;display:inline;">
                     {% csrf_token %}

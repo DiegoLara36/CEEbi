@@ -12,6 +12,7 @@ class EjecucionScraping(models.Model):
         TODAS = 'TODAS', 'Todas'
         PUCP = 'PUCP', 'PUCP'
         CIBERTEC = 'CIBERTEC', 'Cibertec'
+        UPC = 'UPC', 'UPC'
 
     class TipoEjecucion(models.TextChoices):
         MANUAL = 'MANUAL', 'Manual'

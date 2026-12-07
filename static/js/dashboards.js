@@ -4,6 +4,7 @@
  *   - Acento / Carga CEE: #7d1e23
  *   - Serie PUCP:         #a33ef2
  *   - Serie Cibertec:     #68e1bb
+ *   - Serie UPC:          #D50000
  */
 (function () {
     'use strict';
@@ -13,6 +14,7 @@
     const COLORS_INST = {
         pucp: '#a33ef2',
         cibertec: '#68e1bb',
+        upc: '#D50000',
     };
 
     const LOADING_OPTS = {
@@ -138,14 +140,20 @@
             document.getElementById('kpi-m-total').textContent = k.total_cursos;
             document.getElementById('kpi-m-pucp').textContent = k.cursos_pucp;
             document.getElementById('kpi-m-cib').textContent = k.cursos_cibertec;
+            const elUpc = document.getElementById('kpi-m-upc');
+            if (elUpc) elUpc.textContent = k.cursos_upc ?? 0;
             document.getElementById('lbl-m-precio').textContent =
                 k.modo_precio === 'regular' ? 'Precio Promedio (Regular)' : 'Precio Promedio (Efectivo)';
             document.getElementById('kpi-m-precio').textContent = fmtSoles(k.precio_promedio);
             document.getElementById('kpi-m-precio-pucp').textContent = fmtSoles(k.precio_promedio_pucp);
             document.getElementById('kpi-m-precio-cib').textContent = fmtSoles(k.precio_promedio_cibertec);
+            const elPrecioUpc = document.getElementById('kpi-m-precio-upc');
+            if (elPrecioUpc) elPrecioUpc.textContent = fmtSoles(k.precio_promedio_upc);
             document.getElementById('kpi-m-costoh').textContent = fmtSoles(k.costo_hora_promedio);
             document.getElementById('kpi-m-costoh-pucp').textContent = fmtSoles(k.costo_hora_pucp);
             document.getElementById('kpi-m-costoh-cib').textContent = fmtSoles(k.costo_hora_cibertec);
+            const elCostoUpc = document.getElementById('kpi-m-costoh-upc');
+            if (elCostoUpc) elCostoUpc.textContent = fmtSoles(k.costo_hora_upc);
             document.getElementById('kpi-m-pctdesc').textContent = `${fmtNum(k.porcentaje_con_descuento, 1)}%`;
             document.getElementById('kpi-m-prox30').textContent = k.cohortes_proximas_30d;
 
@@ -200,6 +208,13 @@
                         itemStyle: { color: COLORS_INST.cibertec },
                         data: items.map((d) => d.cibertec).reverse(),
                     },
+                    {
+                        name: 'UPC',
+                        type: 'bar',
+                        stack: 'total',
+                        itemStyle: { color: COLORS_INST.upc },
+                        data: items.map((d) => d.upc || 0).reverse(),
+                    },
                 ],
             },
             true
@@ -234,6 +249,13 @@
                         itemStyle: { color: COLORS_INST.cibertec, borderRadius: [4, 4, 0, 0] },
                         data: items.map((d) => d.cibertec),
                     },
+                    {
+                        name: 'UPC',
+                        type: 'bar',
+                        barMaxWidth: 44,
+                        itemStyle: { color: COLORS_INST.upc, borderRadius: [4, 4, 0, 0] },
+                        data: items.map((d) => d.upc || 0),
+                    },
                 ],
             },
             true
@@ -250,6 +272,12 @@
             }));
         const serieCib = puntos
             .filter((p) => p.institucion_slug === 'cibertec')
+            .map((p) => ({
+                value: [p.duracion_horas, p.monto, p.costo_por_hora],
+                meta: p,
+            }));
+        const serieUpc = puntos
+            .filter((p) => p.institucion_slug === 'upc')
             .map((p) => ({
                 value: [p.duracion_horas, p.monto, p.costo_por_hora],
                 meta: p,
@@ -330,6 +358,13 @@
                         itemStyle: { color: COLORS_INST.cibertec, opacity: 0.86, borderColor: '#111111', borderWidth: 1 },
                         data: serieCib,
                     },
+                    {
+                        name: 'UPC',
+                        type: 'scatter',
+                        symbolSize: calcSize,
+                        itemStyle: { color: COLORS_INST.upc, opacity: 0.84, borderColor: '#ffffff', borderWidth: 1.5 },
+                        data: serieUpc,
+                    },
                 ],
             },
             true
@@ -394,7 +429,12 @@
                 k.duracion_semanas ? `${fmtNum(k.duracion_semanas, 0)} semanas` : 'No especifica';
             document.getElementById('kpi-f-costoh').textContent =
                 k.costo_hora_efectivo ? `${fmtSoles(k.costo_hora_efectivo)}/h` : '—';
-            document.getElementById('kpi-f-instcat').textContent = `${k.institucion_nombre} · ${k.categoria_nombre}`;
+            const elInstCat = document.getElementById('kpi-f-instcat');
+            if (k.institucion_slug === 'upc') {
+                elInstCat.innerHTML = `<i class="cee-dot cee-dot-upc"></i><span style="color:#D50000;font-weight:700;">${escHtml(k.institucion_nombre)}</span> · ${escHtml(k.categoria_nombre)}`;
+            } else {
+                elInstCat.textContent = `${k.institucion_nombre} · ${k.categoria_nombre}`;
+            }
             document.getElementById('kpi-f-cohortes').textContent = `${k.cohortes_activas} activas (${k.total_cohortes} total)`;
             document.getElementById('kpi-f-estado').textContent = k.estado_publicacion;
             document.getElementById('kpi-f-apertura').textContent = k.proxima_apertura || 'Por anunciar';

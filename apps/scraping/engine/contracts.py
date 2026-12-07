@@ -77,7 +77,7 @@ class CohorteDTO(BaseModel):
 class CursoExtraidoDTO(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    institucion_slug: Literal['pucp', 'cibertec']
+    institucion_slug: Literal['pucp', 'cibertec', 'upc']
     nombre_original: str = Field(min_length=1)
     nombre_limpio: str = Field(min_length=1, max_length=300)
     slug_normalizado: str = Field(min_length=1, max_length=300)

@@ -78,6 +78,8 @@ def normalizar_modalidad(texto: str | None) -> Literal['Virtual', 'Presencial', 
     t = limpiar_espacios(texto).lower()
     if any(k in t for k in ('semipresencial', 'híbrido', 'hibrido', 'blended')):
         return 'Semipresencial'
+    if 'presencial' in t and 'virtual' in t:
+        return 'Semipresencial'
     if 'presencial' in t and 'semi' not in t:
         return 'Presencial'
     return 'Virtual'
@@ -107,7 +109,17 @@ def parsear_fecha_es(texto: str | None, fecha_referencia: date | None = None) ->
     if not texto:
         return None
     t = limpiar_espacios(texto).lower()
-    if any(k in t for k in ('próximamente', 'proximamente', 'por anunciar', 'por definir', 'consultar')):
+    if any(
+        k in t
+        for k in (
+            'próximamente',
+            'proximamente',
+            'por anunciar',
+            'por definir',
+            'consultar',
+            'a tu ritmo',
+        )
+    ):
         return None
 
     t = re.sub(r'^inicio\s*:?\s*', '', t).strip()
@@ -193,6 +205,10 @@ def parsear_duracion(
         m_sem = re.search(r'(\d{1,3})\s*semanas?', t)
         if m_sem:
             semanas = int(m_sem.group(1))
+        elif m_mes := re.search(r'(\d{1,2})\s*mes(?:es)?\b', t):
+            semanas = int(m_mes.group(1)) * 4
+        elif m_dias := re.search(r'(\d{1,3})\s*d[ií]as?\b', t):
+            semanas = max(1, math.ceil(int(m_dias.group(1)) / 7))
 
     if semanas is None and fecha_inicio and fecha_fin and fecha_fin >= fecha_inicio:
         dias = (fecha_fin - fecha_inicio).days
@@ -318,6 +334,19 @@ def parsear_descuento_cibertec(
             es_publico_general=True,
         )
     ]
+
+
+def parsear_descuento_upc(
+    texto_dscto: str | None,
+    precio_regular: Decimal | None,
+    precio_actual: Decimal | None,
+) -> list[DescuentoDTO]:
+    """Reutiliza la normalización de promociones de catálogo web (Cibertec / UPC)."""
+    return parsear_descuento_cibertec(
+        texto_dscto=texto_dscto,
+        precio_regular=precio_regular,
+        precio_actual=precio_actual,
+    )
 
 
 def parsear_descuentos_pucp(

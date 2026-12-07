@@ -6,19 +6,8 @@ from . import views
 app_name = 'users'
 
 urlpatterns = [
-    path(
-        'login/',
-        auth_views.LoginView.as_view(
-            template_name='users/login.html',
-            redirect_authenticated_user=True,
-        ),
-        name='login',
-    ),
-    path(
-        'logout/',
-        auth_views.LogoutView.as_view(),
-        name='logout',
-    ),
+    path('login/', views.CustomLoginView.as_view(), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('operaciones/', views.panel_operaciones, name='operaciones'),
     path(
         'operaciones/institucion/<int:institucion_id>/toggle/',
@@ -32,4 +21,22 @@ urlpatterns = [
         name='resolver_incidencia',
     ),
     path('operaciones/estado/', views.api_estado_ejecuciones, name='estado_ejecuciones'),
+    # Panel administrativo de usuarios y destinatarios de notificaciones
+    path('administracion/', views.panel_administracion, name='administracion'),
+    path('administracion/crear/', views.crear_usuario_destinatario, name='crear_usuario'),
+    path(
+        'administracion/<int:usuario_id>/editar/',
+        views.editar_usuario_destinatario,
+        name='editar_usuario',
+    ),
+    path(
+        'administracion/<int:usuario_id>/toggle-notificacion/',
+        views.alternar_destinatario_notificacion,
+        name='toggle_destinatario',
+    ),
+    path(
+        'administracion/<int:usuario_id>/eliminar/',
+        views.eliminar_usuario_destinatario,
+        name='eliminar_usuario',
+    ),
 ]

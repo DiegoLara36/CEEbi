@@ -1,6 +1,6 @@
 """
 Comando CLI: python manage.py scrape_courses
-Soporta --source (pucp, cibertec, all), --limit <N> y --dry-run.
+Soporta --source (pucp, cibertec, upc, all), --limit <N> y --dry-run.
 """
 from django.core.management.base import BaseCommand
 
@@ -9,20 +9,20 @@ from apps.scraping.models import EjecucionScraping
 
 
 class Command(BaseCommand):
-    help = 'Extrae y normaliza la oferta de cursos de educación continua de PUCP y Cibertec.'
+    help = 'Extrae y normaliza la oferta de cursos de educación continua de PUCP, Cibertec y UPC.'
 
     def add_arguments(self, parser):
         parser.add_argument(
             '--source',
-            choices=['pucp', 'cibertec', 'all'],
+            choices=['pucp', 'cibertec', 'upc', 'all'],
             default='all',
-            help='Fuente institucional a extraer: pucp, cibertec o all (por defecto: all).',
+            help='Fuente institucional a extraer: pucp, cibertec, upc o all (por defecto: all).',
         )
         parser.add_argument(
             '--limit',
             type=int,
             default=None,
-            help='Extrae máximo N cursos por fuente como prueba rápida (marca PRUEBA y omite correos).',
+            help='Extrae máximo N cursos por fuente como prueba controlada.',
         )
         parser.add_argument(
             '--dry-run',
@@ -54,7 +54,8 @@ class Command(BaseCommand):
             f"\n[{modo_str}] Estado: {resultado.estado_final} | "
             f"Cursos procesados: {resultado.cursos_validados} | "
             f"Cohortes: {resultado.cohortes_validadas} | "
-            f"Incidencias: {resultado.incidencias_registradas}"
+            f"Incidencias: {resultado.incidencias_registradas} | "
+            f"Notificaciones: {resultado.notificaciones_enviadas}"
         )
         if resultado.estado_final == EjecucionScraping.EstadoEjecucion.COMPLETADO:
             self.stdout.write(self.style.SUCCESS(resumen))

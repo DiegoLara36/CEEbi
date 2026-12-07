@@ -12,26 +12,27 @@ class UsuarioAdmin(UserAdmin):
         'first_name',
         'last_name',
         'rol',
+        'recibe_notificaciones',
         'recibe_alertas_tecnicas',
         'is_staff',
         'is_active',
     )
-    list_filter = ('rol', 'recibe_alertas_tecnicas', 'is_staff', 'is_active')
+    list_filter = ('rol', 'recibe_notificaciones', 'recibe_alertas_tecnicas', 'is_staff', 'is_active')
     search_fields = ('username', 'email', 'first_name', 'last_name')
     fieldsets = UserAdmin.fieldsets + (
         (
-            'Perfil Operativo CEE',
+            'Perfil Operativo y Notificaciones CEE',
             {
-                'fields': ('rol', 'recibe_alertas_tecnicas'),
+                'fields': ('rol', 'recibe_notificaciones', 'recibe_alertas_tecnicas'),
             },
         ),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         (
-            'Perfil Operativo CEE',
+            'Perfil Operativo y Notificaciones CEE',
             {
                 'classes': ('wide',),
-                'fields': ('email', 'rol', 'recibe_alertas_tecnicas'),
+                'fields': ('email', 'rol', 'recibe_notificaciones', 'recibe_alertas_tecnicas'),
             },
         ),
     )

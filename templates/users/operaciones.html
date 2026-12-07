@@ -12,7 +12,12 @@
             {% endif %}
         </p>
     </div>
-    <a href="{% url 'analytics:home' %}" class="cee-btn-outline">← Ir a los Dashboards</a>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        {% if user.es_administrador %}
+            <a href="{% url 'users:administracion' %}" class="cee-btn-primary">Panel de Destinatarios y Usuarios</a>
+        {% endif %}
+        <a href="{% url 'analytics:home' %}" class="cee-btn-outline">← Ir a los Dashboards</a>
+    </div>
 </div>
 
 <div class="charts-grid-2">
@@ -35,7 +40,7 @@
                 <tbody>
                     {% for inst in instituciones %}
                     <tr>
-                        <td><strong>{{ inst.nombre }}</strong></td>
+                        <td>{% if inst.slug == 'upc' %}<i class="cee-dot cee-dot-upc"></i><strong style="color:#D50000;">{{ inst.nombre }}</strong>{% else %}<strong>{{ inst.nombre }}</strong>{% endif %}</td>
                         <td><a href="{{ inst.url_base }}" target="_blank" rel="noopener" style="color:#7d1e23;font-size:0.8rem;">Catálogo web ↗</a></td>
                         <td>
                             {% if inst.activa %}
@@ -78,17 +83,18 @@
                 <div class="filter-group" style="min-width:0;">
                     <label for="sel-source">Alcance de extracción</label>
                     <select id="sel-source" name="source">
-                        <option value="all">Todas las fuentes activas</option>
+                        <option value="all">Todas las fuentes activas (PUCP, Cibertec y UPC)</option>
                         <option value="pucp">Solo PUCP (httpx + BS4)</option>
                         <option value="cibertec">Solo Cibertec (Playwright Chromium)</option>
+                        <option value="upc">Solo UPC (Playwright Chromium + Brochures)</option>
                     </select>
                 </div>
                 <div class="filter-group" style="min-width:0;">
                     <label for="sel-limit">Modo / Límite</label>
                     <select id="sel-limit" name="limit">
                         <option value="">Corrida completa (Producción)</option>
-                        <option value="3">Prueba rápida (3 cursos — sin alertas)</option>
-                        <option value="8">Muestra controlada (8 cursos — sin alertas)</option>
+                        <option value="3">Prueba rápida (3 cursos)</option>
+                        <option value="8">Muestra controlada (8 cursos)</option>
                     </select>
                 </div>
             </div>
@@ -129,7 +135,7 @@
                 {% for ej in ejecuciones %}
                 <tr>
                     <td><strong>#{{ ej.id }}</strong></td>
-                    <td>{{ ej.get_alcance_display }}</td>
+                    <td>{% if ej.alcance == 'UPC' %}<span class="badge badge-upc">{{ ej.get_alcance_display }}</span>{% else %}{{ ej.get_alcance_display }}{% endif %}</td>
                     <td>{{ ej.get_tipo_ejecucion_display }}</td>
                     <td>
                         {% if ej.estado == 'COMPLETADO' %}
@@ -179,7 +185,7 @@
                 {% for inc in incidencias %}
                 <tr>
                     <td>#{{ inc.id }}</td>
-                    <td>{{ inc.institucion.nombre }}</td>
+                    <td>{% if inc.institucion.slug == 'upc' %}<span class="badge badge-upc">{{ inc.institucion.nombre }}</span>{% else %}{{ inc.institucion.nombre }}{% endif %}</td>
                     <td>#{{ inc.ejecucion_id }} ({{ inc.ejecucion.tipo_ejecucion }})</td>
                     <td>
                         {% if inc.url_afectada %}

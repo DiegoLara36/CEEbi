@@ -23,6 +23,7 @@
         <div class="cee-legend-pills">
             <span><i class="cee-dot cee-dot-pucp"></i>PUCP (#a33ef2)</span>
             <span><i class="cee-dot cee-dot-cibertec"></i>Cibertec (#68e1bb)</span>
+            <span><i class="cee-dot cee-dot-upc"></i>UPC (#D50000)</span>
         </div>
     </div>
 </div>
@@ -37,9 +38,10 @@
         <div class="filter-group">
             <label for="f-merc-inst">Institución</label>
             <select id="f-merc-inst">
-                <option value="">Todas (PUCP y Cibertec)</option>
+                <option value="">Todas (PUCP, Cibertec y UPC)</option>
                 <option value="pucp">PUCP</option>
                 <option value="cibertec">Cibertec</option>
+                <option value="upc">UPC</option>
             </select>
         </div>
         <div class="filter-group">
@@ -79,6 +81,7 @@
             <div class="kpi-sub">
                 <span><i class="cee-dot cee-dot-pucp"></i>PUCP: <strong id="kpi-m-pucp">0</strong></span>
                 <span><i class="cee-dot cee-dot-cibertec"></i>Cibertec: <strong id="kpi-m-cib">0</strong></span>
+                <span><i class="cee-dot cee-dot-upc"></i>UPC: <strong id="kpi-m-upc">0</strong></span>
             </div>
         </div>
         <div class="kpi-card">
@@ -87,6 +90,7 @@
             <div class="kpi-sub">
                 <span>PUCP: <strong id="kpi-m-precio-pucp">—</strong></span>
                 <span>Cib: <strong id="kpi-m-precio-cib">—</strong></span>
+                <span><i class="cee-dot cee-dot-upc"></i>UPC: <strong id="kpi-m-precio-upc">—</strong></span>
             </div>
         </div>
         <div class="kpi-card">
@@ -95,6 +99,7 @@
             <div class="kpi-sub">
                 <span>PUCP: <strong id="kpi-m-costoh-pucp">—</strong></span>
                 <span>Cib: <strong id="kpi-m-costoh-cib">—</strong></span>
+                <span><i class="cee-dot cee-dot-upc"></i>UPC: <strong id="kpi-m-costoh-upc">—</strong></span>
             </div>
         </div>
         <div class="kpi-card">
@@ -146,6 +151,7 @@
                 <option value="all">Todas</option>
                 <option value="pucp">PUCP</option>
                 <option value="cibertec">Cibertec</option>
+                <option value="upc">UPC</option>
             </select>
         </div>
         <div class="filter-group" style="flex:2;min-width:280px;">

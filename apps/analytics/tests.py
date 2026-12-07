@@ -141,3 +141,44 @@ class AnalyticsDashboardsTests(TestCase):
         self.client.force_login(op)
         resp_op = self.client.get(reverse('users:operaciones'))
         self.assertEqual(resp_op.status_code, 200)
+        self.assertContains(resp_op, 'UPC')
+
+    def test_integracion_upc_en_vistas_bi_y_api(self):
+        upc = Institucion.objects.get(slug='upc')
+        curso_upc = Curso.objects.create(
+            institucion=upc,
+            nombre_limpio='Trade Marketing',
+            slug_normalizado='trade-marketing',
+            estado_publicacion='PUBLICADO',
+        )
+        Cohorte.objects.create(
+            curso=curso_upc,
+            modalidad=self.virtual,
+            hash_identidad='c' * 64,
+            url_origen='https://educacioncontinua.upc.edu.pe/cursos-de-especializacion/marketing/trade-marketing/',
+            url_brochure='https://educacioncontinua.upc.edu.pe/api/brochures/0afe4f25?index=0',
+            fecha_inicio=date(2027, 2, 15),
+            fecha_fin=date(2027, 3, 29),
+            duracion_horas=24,
+            duracion_semanas=6,
+            precio_regular=Decimal('1900.00'),
+            tipo_certificacion='CERTIFICADO',
+            estado_cohorte='ABIERTA',
+        )
+
+        resp_all = self.client.get(reverse('analytics:api_mercado'))
+        self.assertEqual(resp_all.status_code, 200)
+        data_all = resp_all.json()
+        self.assertEqual(data_all['kpis']['total_cursos'], 3)
+        self.assertEqual(data_all['kpis']['cursos_upc'], 1)
+
+        resp_upc = self.client.get(reverse('analytics:api_mercado'), {'institucion': 'upc'})
+        self.assertEqual(resp_upc.status_code, 200)
+        self.assertEqual(resp_upc.json()['kpis']['total_cursos'], 1)
+
+        resp_ficha = self.client.get(reverse('analytics:api_ficha_curso', args=[curso_upc.id]))
+        self.assertEqual(resp_ficha.status_code, 200)
+        self.assertEqual(
+            resp_ficha.json()['kpis']['url_brochure'],
+            'https://educacioncontinua.upc.edu.pe/api/brochures/0afe4f25?index=0',
+        )

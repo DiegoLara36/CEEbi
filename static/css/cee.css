@@ -9,6 +9,7 @@
     --cee-surface: #fafafa;
     --series-pucp: #a33ef2;
     --series-cibertec: #68e1bb;
+    --series-upc: #D50000;
 }
 
 * {
@@ -173,6 +174,7 @@ body {
 
 .cee-dot-pucp { background-color: var(--series-pucp); }
 .cee-dot-cibertec { background-color: var(--series-cibertec); }
+.cee-dot-upc { background-color: var(--series-upc); }
 
 /* Contenedor principal */
 .cee-main {
@@ -440,6 +442,7 @@ body {
 
 .badge-pucp { background: rgba(163, 62, 242, 0.14); color: #6b21a8; }
 .badge-cibertec { background: rgba(104, 225, 187, 0.25); color: #065f46; }
+.badge-upc { background: rgba(213, 0, 0, 0.12); color: #D50000; }
 .badge-guinda { background: var(--cee-guinda-soft); color: var(--cee-guinda); }
 .badge-ok { background: #dcfce7; color: #166534; }
 .badge-warn { background: #fef9c3; color: #854d0e; }

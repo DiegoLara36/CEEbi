@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Editar Usuario / Destinatario — CEE{% endblock %}
+
+{% block content %}
+<div style="max-width:680px;margin:1.2rem auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <h1 style="margin:0;font-size:1.28rem;">Editar Usuario / Destinatario</h1>
+        <a href="{% url 'users:administracion' %}" class="cee-btn-outline">← Volver al Panel Administrativo</a>
+    </div>
+
+    <div class="chart-card" style="border-top:4px solid #7d1e23;padding:1.4rem 1.5rem;">
+        {% if form.non_field_errors %}
+            <div class="alert-msg" style="background:#fef2f2;color:#991b1b;">
+                {% for err in form.non_field_errors %}{{ err }} {% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-bottom:0.85rem;">
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_first_name">Nombres *</label>
+                    <input type="text" id="id_first_name" name="first_name" value="{{ form.first_name.value|default:'' }}" required maxlength="150">
+                    {% if form.first_name.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form.first_name.errors.0 }}</span>
+                    {% endif %}
+                </div>
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_last_name">Apellidos</label>
+                    <input type="text" id="id_last_name" name="last_name" value="{{ form.last_name.value|default:'' }}" maxlength="150">
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-bottom:0.85rem;">
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_email">Correo Electrónico *</label>
+                    <input type="email" id="id_email" name="email" value="{{ form.email.value|default:'' }}" required maxlength="254">
+                    {% if form.email.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form.email.errors.0 }}</span>
+                    {% endif %}
+                </div>
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_username">Nombre de Usuario *</label>
+                    <input type="text" id="id_username" name="username" value="{{ form.username.value|default:'' }}" required maxlength="150">
+                    {% if form.username.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form.username.errors.0 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-bottom:0.95rem;">
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_rol">Rol</label>
+                    <select id="id_rol" name="rol">
+                        {% for val, label in form.fields.rol.choices %}
+                            <option value="{{ val }}" {% if form.rol.value == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if form.rol.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form.rol.errors.0 }}</span>
+                    {% endif %}
+                </div>
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_nueva_password">Nueva Contraseña (opcional)</label>
+                    <input type="password" id="id_nueva_password" name="nueva_password" autocomplete="new-password" placeholder="Dejar vacío para conservar actual">
+                    {% if form.nueva_password.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form.nueva_password.errors.0 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:1.2rem;font-size:0.86rem;">
+                <label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                    <input type="checkbox" name="recibe_notificaciones" {% if form.recibe_notificaciones.value %}checked{% endif %}>
+                    <strong>Recibe notificaciones por correo al finalizar extracciones</strong>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                    <input type="checkbox" name="is_active" {% if form.is_active.value %}checked{% endif %}>
+                    Cuenta activa
+                </label>
+                {% if form.is_active.errors %}
+                    <span style="color:#b91c1c;font-size:0.77rem;">{{ form.is_active.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div style="display:flex;gap:0.7rem;">
+                <button type="submit" class="cee-btn-primary">Guardar cambios</button>
+                <a href="{% url 'users:administracion' %}" class="cee-btn-outline">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

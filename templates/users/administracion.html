@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Panel Administrativo de Usuarios y Destinatarios — CEE{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.15rem;">
+    <div>
+        <h1 style="margin:0;font-size:1.35rem;color:#111111;">Panel Administrativo — Gestión de Usuarios y Destinatarios</h1>
+        <p style="margin:0.2rem 0 0;font-size:0.86rem;color:#4b5563;">
+            Sesión activa: <strong>{{ user.username }}</strong> ({{ user.get_rol_display }}) · Control de destinatarios que reciben notificaciones automáticas al finalizar cada extracción.
+        </p>
+    </div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <a href="{% url 'users:operaciones' %}" class="cee-btn-outline">Panel Operativo de Scraping</a>
+        <a href="{% url 'analytics:home' %}" class="cee-btn-outline">← Ir a los Dashboards</a>
+    </div>
+</div>
+
+<!-- KPIs resumen -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Total Registrados</div>
+        <div class="kpi-value">{{ total_usuarios }}</div>
+        <div class="kpi-sub">Usuarios del sistema y destinatarios</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Destinatarios Activos</div>
+        <div class="kpi-value" style="color:#166534;">{{ total_destinatarios_activos }}</div>
+        <div class="kpi-sub">Reciben reporte al finalizar cada extracción</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Sin Notificación / Inactivos</div>
+        <div class="kpi-value">{{ total_destinatarios_inactivos }}</div>
+        <div class="kpi-sub">Excluidos del envío automático</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Servicio de Correo (.env)</div>
+        <div class="kpi-value" style="font-size:1.15rem;">
+            {% if smtp_activo %}
+                <span class="badge badge-ok" style="font-size:0.82rem;">SMTP Configurado</span>
+            {% else %}
+                <span class="badge badge-warn" style="font-size:0.82rem;">Modo Consola</span>
+            {% endif %}
+        </div>
+        <div class="kpi-sub">Identificación remitente: <strong>{{ remitente_nombre }}</strong></div>
+    </div>
+</div>
+
+<div class="charts-grid-2">
+    <!-- Visualización rápida de destinatarios que recibirán notificaciones -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h2 class="chart-title">1. Destinatarios Activos de Notificaciones</h2>
+            <span class="chart-hint">Recibirán el correo en la próxima extracción</span>
+        </div>
+        {% if destinatarios_activos %}
+            <div class="table-wrap">
+                <table class="cee-table">
+                    <thead>
+                        <tr>
+                            <th>Destinatario</th>
+                            <th>Correo Electrónico</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dest in destinatarios_activos %}
+                        <tr>
+                            <td><strong>{{ dest.get_full_name|default:dest.username }}</strong></td>
+                            <td>{{ dest.email }}</td>
+                            <td><span class="badge badge-neutral">{{ dest.get_rol_display }}</span></td>
+                            <td><span class="badge badge-ok">ACTIVO</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="font-size:0.86rem;color:#6b7280;margin:0.5rem 0;">
+                Actualmente no hay ningún destinatario activo. Registra o activa al menos un destinatario para recibir los reportes de extracción.
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- Formulario para registrar nuevo destinatario o usuario -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h2 class="chart-title">2. Registrar Nuevo Destinatario o Usuario</h2>
+            <span class="chart-hint">Contraseña encriptada con hash PBKDF2</span>
+        </div>
+
+        {% if form_crear.non_field_errors %}
+            <div class="alert-msg" style="background:#fef2f2;color:#991b1b;">
+                {% for err in form_crear.non_field_errors %}{{ err }} {% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'users:crear_usuario' %}">
+            {% csrf_token %}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:0.8rem;">
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_first_name">Nombres *</label>
+                    <input type="text" id="id_first_name" name="first_name" value="{{ form_crear.first_name.value|default:'' }}" required maxlength="150" placeholder="Ej. Ana María">
+                    {% if form_crear.first_name.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form_crear.first_name.errors.0 }}</span>
+                    {% endif %}
+                </div>
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_last_name">Apellidos</label>
+                    <input type="text" id="id_last_name" name="last_name" value="{{ form_crear.last_name.value|default:'' }}" maxlength="150" placeholder="Ej. Torres">
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:0.8rem;">
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_email">Correo Electrónico *</label>
+                    <input type="email" id="id_email" name="email" value="{{ form_crear.email.value|default:'' }}" required maxlength="254" placeholder="correo@dominio.pe">
+                    {% if form_crear.email.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form_crear.email.errors.0 }}</span>
+                    {% endif %}
+                </div>
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_rol">Rol</label>
+                    <select id="id_rol" name="rol">
+                        {% for val, label in form_crear.fields.rol.choices %}
+                            <option value="{{ val }}" {% if form_crear.rol.value == val or not form_crear.rol.value and val == 'DESTINATARIO' %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:0.9rem;">
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_username">Usuario (opcional en Destinatario)</label>
+                    <input type="text" id="id_username" name="username" value="{{ form_crear.username.value|default:'' }}" maxlength="150" placeholder="Autogenerado si se omite">
+                    {% if form_crear.username.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form_crear.username.errors.0 }}</span>
+                    {% endif %}
+                </div>
+                <div class="filter-group" style="min-width:0;">
+                    <label for="id_password">Contraseña (mín. 8 caract. si accede)</label>
+                    <input type="password" id="id_password" name="password" autocomplete="new-password" placeholder="Opcional para solo destinatario">
+                    {% if form_crear.password.errors %}
+                        <span style="color:#b91c1c;font-size:0.77rem;">{{ form_crear.password.errors.0 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin-bottom:1rem;font-size:0.85rem;">
+                <label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                    <input type="checkbox" name="recibe_notificaciones" {% if form_crear.recibe_notificaciones.value != False %}checked{% endif %}>
+                    <strong>Activar recepción de notificaciones por correo</strong>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                    <input type="checkbox" name="is_active" {% if form_crear.is_active.value != False %}checked{% endif %}>
+                    Cuenta habilitada
+                </label>
+            </div>
+
+            <button type="submit" class="cee-btn-primary">
+                Registrar destinatario / usuario
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Tabla maestra de gestión CRUD -->
+<div class="chart-card">
+    <div class="chart-header">
+        <h2 class="chart-title">3. Directorio Completo de Usuarios y Destinatarios</h2>
+        <span class="chart-hint">Editar datos, activar/desactivar notificaciones o eliminar registros</span>
+    </div>
+    <div class="table-wrap">
+        <table class="cee-table">
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Nombre Completo</th>
+                    <th>Correo Electrónico</th>
+                    <th>Rol</th>
+                    <th>Cuenta</th>
+                    <th>Notificaciones Extracción</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in usuarios %}
+                <tr>
+                    <td><strong>{{ u.username }}</strong></td>
+                    <td>{{ u.get_full_name|default:"—" }}</td>
+                    <td>{{ u.email }}</td>
+                    <td><span class="badge badge-neutral">{{ u.get_rol_display }}</span></td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="badge badge-ok">Habilitada</span>
+                        {% else %}
+                            <span class="badge badge-neutral">Deshabilitada</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.es_destinatario_activo %}
+                            <span class="badge badge-guinda">Recibe correos (ACTIVO)</span>
+                        {% else %}
+                            <span class="badge badge-neutral">Desactivado</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                            <form method="post" action="{% url 'users:toggle_destinatario' u.id %}" style="margin:0;">
+                                {% csrf_token %}
+                                <button type="submit" class="cee-btn-outline" style="padding:0.25rem 0.58rem;font-size:0.76rem;">
+                                    {% if u.es_destinatario_activo %}Desactivar correo{% else %}Activar correo{% endif %}
+                                </button>
+                            </form>
+
+                            <a href="{% url 'users:editar_usuario' u.id %}" class="cee-btn-outline" style="padding:0.25rem 0.58rem;font-size:0.76rem;">
+                                Editar
+                            </a>
+
+                            {% if u.id != user.id %}
+                            <form method="post" action="{% url 'users:eliminar_usuario' u.id %}" style="margin:0;" onsubmit="return confirm('¿Confirmas que deseas eliminar a {{ u.email|escapejs }}?');">
+                                {% csrf_token %}
+                                <button type="submit" class="cee-btn-outline" style="padding:0.25rem 0.58rem;font-size:0.76rem;border-color:#b91c1c;color:#b91c1c;">
+                                    Eliminar
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No hay registros disponibles.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

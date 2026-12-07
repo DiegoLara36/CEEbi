@@ -79,6 +79,11 @@ DATABASES = {
 
 AUTH_USER_MODEL = 'users.Usuario'
 
+AUTHENTICATION_BACKENDS = [
+    'apps.users.backends.EmailOrUsernameModelBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
@@ -101,17 +106,47 @@ LOGIN_URL = '/usuarios/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'alertas-scraping@cee.edu.pe')
+# Configuración de correo electrónico desde variables de entorno (.env)
+# Soporta tanto variables estándar EMAIL_* como las variables de prueba configuradas en .env
+EMAIL_SENDER_NAME = (os.getenv('EMAIL_SENDER_NAME') or os.getenv('nombre') or 'CEE Scraping').strip()
+EMAIL_SENDER_ADDRESS = (os.getenv('EMAIL_HOST_USER') or os.getenv('Correo_prueba') or '').strip()
+_raw_email_password = os.getenv('EMAIL_HOST_PASSWORD') or os.getenv('pwd_prueba') or ''
+EMAIL_APP_PASSWORD = _raw_email_password.replace(' ', '').strip()
+EMAIL_TEST_RECIPIENT = (os.getenv('EMAIL_TEST_RECIPIENT') or os.getenv('correoaenviar') or '').strip()
 
-if os.getenv('EMAIL_HOST'):
+_email_host = (
+    os.getenv('EMAIL_HOST', '').strip()
+    or ('smtp.gmail.com' if EMAIL_SENDER_ADDRESS and EMAIL_APP_PASSWORD else '')
+)
+_email_port = int(os.getenv('EMAIL_PORT', '587'))
+_email_use_tls = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes')
+_email_timeout = int(os.getenv('EMAIL_TIMEOUT', '20'))
+
+if os.getenv('DEFAULT_FROM_EMAIL'):
+    DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', '').strip()
+elif EMAIL_SENDER_ADDRESS:
+    DEFAULT_FROM_EMAIL = (
+        f"{EMAIL_SENDER_NAME} <{EMAIL_SENDER_ADDRESS}>"
+        if EMAIL_SENDER_NAME
+        else EMAIL_SENDER_ADDRESS
+    )
+else:
+    DEFAULT_FROM_EMAIL = 'alertas-scraping@cee.edu.pe'
+
+EMAIL_SMTP_CONFIGURED = bool(_email_host and EMAIL_SENDER_ADDRESS and EMAIL_APP_PASSWORD)
+
+if EMAIL_SMTP_CONFIGURED:
     MAILERS = {
         'default': {
             'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
-            'HOST': os.getenv('EMAIL_HOST'),
-            'PORT': int(os.getenv('EMAIL_PORT', '587')),
-            'USERNAME': os.getenv('EMAIL_HOST_USER', ''),
-            'PASSWORD': os.getenv('EMAIL_HOST_PASSWORD', ''),
-            'USE_TLS': os.getenv('EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes'),
+            'OPTIONS': {
+                'host': _email_host,
+                'port': _email_port,
+                'username': EMAIL_SENDER_ADDRESS,
+                'password': EMAIL_APP_PASSWORD,
+                'use_tls': _email_use_tls,
+                'timeout': _email_timeout,
+            },
         }
     }
 else:

@@ -123,7 +123,7 @@ def api_mercado_cursos(request):
     condiciones = []
     params = []
 
-    if institucion in ('pucp', 'cibertec'):
+    if institucion in ('pucp', 'cibertec', 'upc'):
         condiciones.append('institucion_slug = %s')
         params.append(institucion)
     if categoria and categoria.lower() != 'all':
@@ -152,6 +152,7 @@ def api_mercado_cursos(request):
 
     filas_pucp = [f for f in filas if f['institucion_slug'] == 'pucp']
     filas_cib = [f for f in filas if f['institucion_slug'] == 'cibertec']
+    filas_upc = [f for f in filas if f['institucion_slug'] == 'upc']
 
     total_cursos = len(filas)
     con_descuento = sum(1 for f in filas if f.get('tiene_descuento_publico') or f.get('tiene_algun_descuento'))
@@ -162,12 +163,15 @@ def api_mercado_cursos(request):
         'total_cursos': total_cursos,
         'cursos_pucp': len(filas_pucp),
         'cursos_cibertec': len(filas_cib),
+        'cursos_upc': len(filas_upc),
         'precio_promedio': _promedio([f.get(campo_precio) for f in filas]),
         'precio_promedio_pucp': _promedio([f.get(campo_precio) for f in filas_pucp]),
         'precio_promedio_cibertec': _promedio([f.get(campo_precio) for f in filas_cib]),
+        'precio_promedio_upc': _promedio([f.get(campo_precio) for f in filas_upc]),
         'costo_hora_promedio': _promedio([f.get(campo_costo_h) for f in filas]),
         'costo_hora_pucp': _promedio([f.get(campo_costo_h) for f in filas_pucp]),
         'costo_hora_cibertec': _promedio([f.get(campo_costo_h) for f in filas_cib]),
+        'costo_hora_upc': _promedio([f.get(campo_costo_h) for f in filas_upc]),
         'porcentaje_con_descuento': pct_con_descuento,
         'cohortes_proximas_30d': proximas_30d,
         'modo_precio': 'regular' if usar_regular else 'efectivo',
@@ -178,7 +182,7 @@ def api_mercado_cursos(request):
     for f in filas:
         cat = f['categoria_nombre']
         if cat not in mapa_cat:
-            mapa_cat[cat] = {'categoria': cat, 'pucp': 0, 'cibertec': 0, 'precios': []}
+            mapa_cat[cat] = {'categoria': cat, 'pucp': 0, 'cibertec': 0, 'upc': 0, 'precios': []}
         mapa_cat[cat][f['institucion_slug']] = mapa_cat[cat].get(f['institucion_slug'], 0) + 1
         if f.get(campo_precio) is not None:
             mapa_cat[cat]['precios'].append(f[campo_precio])
@@ -189,7 +193,8 @@ def api_mercado_cursos(request):
                 'categoria': v['categoria'],
                 'pucp': v['pucp'],
                 'cibertec': v['cibertec'],
-                'total': v['pucp'] + v['cibertec'],
+                'upc': v['upc'],
+                'total': v['pucp'] + v['cibertec'] + v['upc'],
                 'precio_promedio': _promedio(v['precios']),
             }
             for v in mapa_cat.values()
@@ -200,14 +205,16 @@ def api_mercado_cursos(request):
 
     # Agrupación por Modalidad
     orden_mod = ['Virtual', 'Presencial', 'Semipresencial']
-    mapa_mod = {m: {'modalidad': m, 'pucp': 0, 'cibertec': 0} for m in orden_mod}
+    mapa_mod = {m: {'modalidad': m, 'pucp': 0, 'cibertec': 0, 'upc': 0} for m in orden_mod}
     for f in filas:
         mod = f.get('modalidad_principal') or 'Virtual'
         if mod not in mapa_mod:
-            mapa_mod[mod] = {'modalidad': mod, 'pucp': 0, 'cibertec': 0}
+            mapa_mod[mod] = {'modalidad': mod, 'pucp': 0, 'cibertec': 0, 'upc': 0}
         mapa_mod[mod][f['institucion_slug']] = mapa_mod[mod].get(f['institucion_slug'], 0) + 1
 
-    por_modalidad = [v for v in mapa_mod.values() if (v['pucp'] + v['cibertec']) > 0]
+    por_modalidad = [
+        v for v in mapa_mod.values() if (v['pucp'] + v['cibertec'] + v['upc']) > 0
+    ]
 
     # Serie Scatter / Burbujas
     scatter = []
